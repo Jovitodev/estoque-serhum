@@ -1,5 +1,5 @@
 import { S, sb, DEMO, carregar } from './dados.js';
-import { INVENTARIO_URL } from './config.js';
+import { CENTRAL_URL } from './config.js';
 import { $, $$, esc, num, ic, icones, aoEnviar, aviso, msgErro, autor, fechar, acoes, tela } from './ui.js';
 import { CATS, aComprar, telaEstoque, telaCompras, telaMovimentos } from './estoque.js';
 import { TIPOS, pendentes, telaManutencao } from './manutencao.js';
@@ -16,7 +16,8 @@ const ROTAS = { inicio: telaInicio, estoque: telaEstoque, compras: telaCompras, 
 const link = (href, icone, nome, id = '') => `<a href="#/${href}">${ic(icone)}<span>${nome}</span>${id ? `<em id="${id}"></em>` : ''}</a>`;
 $('#menu nav').innerHTML = `${link('inicio', 'layout-dashboard', 'Início')}
   <small>Estoque</small>${link('estoque', 'boxes', 'Todos os itens')}${['limpeza', 'expediente', 'cozinha'].map(k => link(`estoque/${k}`, CATS[k].icone, CATS[k].nome)).join('')}${link('compras', 'shopping-cart', 'Lista de compras', 'nCompras')}${link('movimentos', 'arrow-left-right', 'Movimentações')}
-  <small>Manutenção</small>${link('manutencao', 'calendar-days', 'Agenda')}${Object.entries(TIPOS).map(([k, T]) => link(`manutencao/${k}`, T.icone, T.varios, 'n-' + k)).join('')}`;
+  <small>Manutenção</small>${link('manutencao', 'calendar-days', 'Agenda')}${Object.entries(TIPOS).map(([k, T]) => link(`manutencao/${k}`, T.icone, T.varios, 'n-' + k)).join('')}
+  <small>Serhum</small><a href="${CENTRAL_URL}">${ic('layout-grid')}<span>Todos os aplicativos</span></a>`;
 
 let pronto = false;
 const rota = () => { const [r, sub] = location.hash.replace(/^#\//, '').split('/'); return ROTAS[r] ? [r, sub] : ['inicio']; };
@@ -87,9 +88,12 @@ acoes.entrar = async () => {
   mostrar('carregando');
   try {
     if (!DEMO) {
-      const { data, error } = await sb.rpc('inv_is_admin');
-      if (error) throw error;
-      if (!data) return bloquear('shield-x', 'Acesso não liberado', `A conta ${S.usuario} não está entre os administradores do Inventário. Peça a liberação lá, na tela Administradores.`);
+      let r = await sb.rpc('inv_meu_acesso');
+      if (['PGRST202', '42883'].includes(r.error?.code)) { // banco ainda sem os acessos por aplicativo: vale a regra antiga
+        r = await sb.rpc('inv_is_admin'); r = { error: r.error, data: r.data ? { sistemas: ['estoque'] } : null };
+      }
+      if (r.error) throw r.error;
+      if (!r.data?.sistemas?.includes('estoque')) return bloquear('shield-x', 'Estoque não liberado', `A conta ${S.usuario} não tem o Estoque liberado. Peça ao administrador.`, `<a class="btn forte" href="${CENTRAL_URL}">Ver meus aplicativos</a>`);
     }
     await carregar();
   } catch (e) {
@@ -101,7 +105,7 @@ acoes.entrar = async () => {
 };
 acoes.sair = async () => { if (DEMO) return location.assign('./'); await sb.auth.signOut({ scope: 'local' }); };
 acoes.verSenha = () => { const i = $('#login [name=senha]'); i.type = i.type === 'password' ? 'text' : 'password'; };
-$('#esqueci').href = INVENTARIO_URL;
+$('#esqueci').href = CENTRAL_URL;
 aoEnviar($('#login form'), async ({ email, senha }) => {
   const { error } = await sb.auth.signInWithPassword({ email: email.toLowerCase(), password: $('#login [name=senha]').value });
   if (error) aviso('erro', 'Não foi possível entrar', /Invalid login/i.test(error.message) ? 'E-mail ou senha incorretos.' : msgErro(error).replace(' Nada foi salvo.', ''));

@@ -16,6 +16,16 @@ begin
   end if;
 end $$;
 
+-- Quem pode usar o Estoque. Até rodar o unificar-acessos.sql, é quem acessa o Inventário.
+do $$
+begin
+  if to_regprocedure('public.est_acesso()') is null then
+    create function public.est_acesso() returns boolean language sql stable security definer set search_path = '' as 'select public.inv_is_admin()';
+    revoke execute on function public.est_acesso() from anon, public;
+    grant execute on function public.est_acesso() to authenticated;
+  end if;
+end $$;
+
 -- ---------- Itens de estoque ----------
 create table if not exists public.est_itens (
   id uuid primary key default gen_random_uuid(),
@@ -127,7 +137,7 @@ create or replace function public.est_movimentar(
 language plpgsql security definer set search_path = '' as $$
 declare it public.est_itens; novo numeric(12,2); qtd numeric(12,2) := round(p_quantidade, 2);
 begin
-  if not public.inv_is_admin() then raise exception 'Sem permissão.' using errcode = '42501'; end if;
+  if not public.est_acesso() then raise exception 'Sem permissão.' using errcode = '42501'; end if;
   if p_tipo is null or p_tipo not in ('entrada','saida','ajuste') then raise exception 'Tipo de movimentação inválido.'; end if;
   if qtd is null or qtd = 'NaN' or qtd < 0 or (qtd = 0 and p_tipo <> 'ajuste') then raise exception 'Informe uma quantidade maior que zero.'; end if;
 
@@ -176,7 +186,7 @@ declare t text;
 begin
   foreach t in array array['est_itens','est_movimentos','est_equipamentos','est_servicos'] loop
     execute format('drop policy if exists "admins" on public.%I', t);
-    execute format('create policy "admins" on public.%I for all to authenticated using ((select public.inv_is_admin())) with check ((select public.inv_is_admin()))', t);
+    execute format('create policy "admins" on public.%I for all to authenticated using ((select public.est_acesso())) with check ((select public.est_acesso()))', t);
   end loop;
 end $$;
 

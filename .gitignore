@@ -7,3 +7,6 @@ dados-demo.json
 
 # cadastros reais da empresa
 banco/dados-*.sql
+
+# tela inicial (Serhum Apps): tem repositório próprio
+central/
