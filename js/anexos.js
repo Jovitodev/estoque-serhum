@@ -3,7 +3,10 @@
 import { S, db } from './dados.js';
 import { $, esc, ic, aviso, msgErro, confirmar, fmtData, autor, acoes, tela } from './ui.js';
 
-const ACEITOS = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'], MAXIMO = 10 * 1024 * 1024;
+export const ACEITOS = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
+const MAXIMO = 10 * 1024 * 1024;
+// Devolve o motivo da recusa, ou nada se o arquivo pode ser enviado
+export const recusa = a => !ACEITOS.includes(a.type) ? ['Formato não aceito', `${a.name}: envie PDF ou imagem.`] : a.size > MAXIMO ? ['Arquivo grande demais', `${a.name} passa de 10 MB.`] : null;
 export const FALTA_BANCO = ['Falta atualizar o banco', 'Rode o arquivo anexos-fornecedores.sql no Supabase para usar esta função.'];
 export const anexosDe = id => S.anexos.filter(a => a.alvo_id === id);
 export async function apagarAnexosDe(id) { for (const a of anexosDe(id)) await db.apagarAnexo(a); }
@@ -24,8 +27,7 @@ acoes.anexar = ({ alvo, id, volta }) => {
   i.onchange = async () => {
     const arqs = [...i.files]; i.remove(); let ok = 0;
     for (const a of arqs) {
-      if (!ACEITOS.includes(a.type)) { aviso('info', 'Formato não aceito', `${a.name}: envie PDF ou imagem.`); continue; }
-      if (a.size > MAXIMO) { aviso('info', 'Arquivo grande demais', `${a.name} passa de 10 MB.`); continue; }
+      const r = recusa(a); if (r) { aviso('info', ...r); continue; }
       try { await db.anexar(alvo, id, a); ok++; } catch (e) { aviso('erro', 'Não foi possível anexar', msgErro(e)); }
     }
     if (!ok) return;

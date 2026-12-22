@@ -1,7 +1,7 @@
 import { S, db, sala } from './dados.js';
 import { $, $$, esc, norm, num, dinheiro, ic, icones, abrir, fechar, cabeca, confirmar, aoEnviar, aviso, msgErro, opcoes, plural, fmtData, vazio, acoes, tela } from './ui.js';
 import { prazo, textoDias, iso, hoje, dataLocal, diasAte } from './prazos.js';
-import { blocoAnexos, anexosDe, apagarAnexosDe, FALTA_BANCO } from './anexos.js';
+import { blocoAnexos, anexosDe, apagarAnexosDe, FALTA_BANCO, ACEITOS, recusa } from './anexos.js';
 
 const STATUS = { funcionando: ['Funcionando', 'verde'], manutencao: ['Em manutenção', 'ambar'], defeito: ['Com defeito', 'vermelho'], desativado: ['Desativado', 'cinza'] };
 export const PRAZO = { emdia: ['Em dia', 'verde', 'shield-check'], proxima: ['Vence em breve', 'ambar', 'clock-alert'], vencida: ['Vencida', 'vermelho', 'siren'], sem: ['Sem registro', 'cinza', 'circle-help'], inativo: ['Desativado', 'cinza', 'power-off'] };
@@ -47,17 +47,18 @@ export function telaManutencao(v, t) {
   const T = TIPOS[t], L = doTipo(t), servs = S.servs.filter(s => s.cat === t), P = L.map(e => prazo(e));
   const n = k => P.filter(p => p.estado === k).length, prox = agenda().find(a => a.cat === t);
   v.innerHTML = `
-    <div class="titulo"><div><h1>${T.varios}</h1><p>${L.length ? plural(L.length, T.um, T.uns) + (t === 'ar' ? ` · ${num(L.filter(e => e.status !== 'desativado').reduce((s, e) => s + (e.btu || 0), 0))} BTU · mesmos dados do Inventário` : '') : `Nenhum${T.fem ? 'a' : ''} ${T.um} cadastrad${T.fem ? 'a' : 'o'} ainda`}</p></div>
-      <div class="acoes">${L.length ? `<button class="btn" data-a="servico" data-t="${t}">${ic('calendar-check')}Registrar serviço</button>` : ''}<button class="btn forte" data-a="equip" data-t="${t}">${ic('plus')}Nov${T.fem ? 'a' : 'o'} ${T.um}</button></div></div>
+    <div class="titulo"><div><h1>${T.varios}</h1><p>${t === 'dedetizacao' && L.length ? 'Feita na empresa toda, no mesmo dia' : L.length ? plural(L.length, T.um, T.uns) + (t === 'ar' ? ` · ${num(L.filter(e => e.status !== 'desativado').reduce((s, e) => s + (e.btu || 0), 0))} BTU · mesmos dados do Inventário` : '') : t === 'dedetizacao' ? 'Feita na empresa toda, no mesmo dia' : `Nenhum${T.fem ? 'a' : ''} ${T.um} cadastrad${T.fem ? 'a' : 'o'} ainda`}</p></div>
+      <div class="acoes">${t === 'dedetizacao' ? `<button class="btn forte" data-a="servico" data-t="${t}">${ic('calendar-check')}Registrar serviço</button>` : `${L.length ? `<button class="btn" data-a="servico" data-t="${t}">${ic('calendar-check')}Registrar serviço</button>` : ''}<button class="btn forte" data-a="equip" data-t="${t}">${ic('plus')}Nov${T.fem ? 'a' : 'o'} ${T.um}</button>`}</div></div>
     ${abasTipos(t)}
-    ${prox ? `<div class="faixa ${PRAZO[prox.estado][1]}">${ic(PRAZO[prox.estado][2])}<div><b>${prox.dias < 0 ? 'Atrasado desde' : 'Próximo serviço:'} ${fmtData(prox.data)}</b><span>${textoDias(prox.dias)} · ${plural(prox.ids.length, T.um, T.uns)}${prox.rotulo ? ' · ' + esc(prox.rotulo) : ''}</span></div>${prox.servs ? `<button class="btn" data-a="concluir" data-ids="${prox.servs.join()}">${ic('check')}Marcar como feito</button>` : prox.ids[0] ? `<button class="btn" data-a="servico" data-t="${t}" data-ids="${prox.ids.filter(Boolean).join()}">Registrar</button>` : ''}</div>` : ''}
-    ${L.length || servs.length ? `<div class="filtros"><div class="fichas"><button data-aba="lista" class="${F.aba === 'lista' ? 'on' : ''}">${T.uns[0].toUpperCase() + T.uns.slice(1)} ${L.length}</button><button data-aba="hist" class="${F.aba === 'hist' ? 'on' : ''}">Histórico ${servs.length}</button></div>
+    ${prox ? `<div class="faixa ${PRAZO[prox.estado][1]}">${ic(PRAZO[prox.estado][2])}<div><b>${prox.dias < 0 ? 'Atrasado desde' : 'Próximo serviço:'} ${fmtData(prox.data)}</b><span>${textoDias(prox.dias)}${t === 'dedetizacao' ? '' : ' · ' + plural(prox.ids.length, T.um, T.uns)}${prox.rotulo ? ' · ' + esc(prox.rotulo) : ''}</span></div>${prox.servs ? `<button class="btn" data-a="concluir" data-ids="${prox.servs.join()}">${ic('check')}Marcar como feito</button>` : prox.ids[0] ? `<button class="btn" data-a="servico" data-t="${t}" data-ids="${prox.ids.filter(Boolean).join()}">Registrar</button>` : ''}</div>` : ''}
+    ${L.length || servs.length ? `<div class="filtros"><div class="fichas"><button data-aba="lista" class="${F.aba === 'lista' ? 'on' : ''}">${t === 'dedetizacao' ? 'Prazo' : T.uns[0].toUpperCase() + T.uns.slice(1) + ' ' + L.length}</button><button data-aba="hist" class="${F.aba === 'hist' ? 'on' : ''}">Histórico ${servs.length}</button></div>
       ${F.aba === 'lista' ? `<label class="busca">${ic('search')}<input type="search" id="q" placeholder="Buscar código, sala ou marca" value="${esc(F.q)}" aria-label="Buscar"></label><select id="pz" aria-label="Filtrar por prazo">${opcoes([['', 'Todos os prazos'], ...['vencida', 'proxima', 'emdia', 'sem'].map(k => [k, `${PRAZO[k][0]} (${n(k)})`])], F.prazo)}</select>` : ''}</div>` : ''}
     <div id="lista"></div>`;
   const lista = () => {
     const q = norm(F.q), r = L.filter(e => (!F.prazo || prazo(e).estado === F.prazo) && (!q || norm([e.codigo, local(e), ...detalhes(e)].join(' ')).includes(q)));
     $('#lista', v).innerHTML = F.aba === 'hist' ? historico(servs)
-      : !L.length ? vazio(T.icone, t === 'dedetizacao' ? 'Cadastre as áreas dedetizadas' : `Cadastre ${T.fem ? 'as' : 'os'} ${T.uns}`, t === 'dedetizacao' ? 'Pode ser o escritório inteiro ou uma área por sala. O sistema avisa quando vencer.' : 'Informe a data do último serviço e o sistema calcula o próximo.', `<button class="btn forte" data-a="equip" data-t="${t}">${ic('plus')}Cadastrar</button>`)
+      : !L.length && t === 'dedetizacao' ? vazio(T.icone, 'Registre a primeira dedetização', 'Vale para a empresa toda. O sistema calcula a próxima e avisa quando vencer.', `<button class="btn forte" data-a="servico" data-t="${t}">${ic('calendar-check')}Registrar serviço</button>`)
+      : !L.length ? vazio(T.icone, `Cadastre ${T.fem ? 'as' : 'os'} ${T.uns}`, 'Informe a data do último serviço e o sistema calcula o próximo.', `<button class="btn forte" data-a="equip" data-t="${t}">${ic('plus')}Cadastrar</button>`)
       : !r.length ? vazio('search-x', 'Nada com esse filtro') : `<div class="grade">${r.map(cartao).join('')}</div>`;
     icones();
   };
@@ -141,8 +142,9 @@ acoes.apagarEquip = async ({ id }) => {
 /* ================= Serviço ================= */
 acoes.servico = ({ t, ids = '' }) => {
   const T = TIPOS[t], sel = new Set(ids.split(',')), L = doTipo(t).filter(e => e.status !== 'desativado' || sel.has(e.id));
-  if (!L.length) return aviso('info', `Cadastre ${T.uns} primeiro`);
-  const d = abrir(`<form>${cabeca('calendar-check', 'Registrar serviço', T.varios, T.cor)}<div class="j-corpo campos">
+  const geral = t === 'dedetizacao', comArq = S.v2 && (geral || t === 'caixa'); // dedetização: empresa toda, sem escolher área
+  if (!L.length && !geral) return aviso('info', `Cadastre ${T.uns} primeiro`);
+  const d = abrir(`<form>${cabeca('calendar-check', 'Registrar serviço', geral ? 'Dedetização · toda a empresa' : T.varios, T.cor)}<div class="j-corpo campos">
     <label>Serviço<select name="tipo">${opcoes(T.servs.map(k => [k, SERV[k]]))}</select></label>
     <label>Data<input name="data" type="date" required value="${iso(hoje())}"></label>
     <label>Já foi feito?<select name="situacao">${opcoes([['realizado', 'Sim, realizado'], ['previsto', 'Não, só agendar']])}</select></label>
@@ -150,21 +152,29 @@ acoes.servico = ({ t, ids = '' }) => {
     <label>Técnico ou responsável<input name="responsavel" maxlength="80"></label>
     ${t === 'ar' ? '' : '<label>Custo de cada (R$)<input name="custo" type="number" min="0" step="0.01" inputmode="decimal"></label>'}
     <label class="larga">Descrição<input name="descricao" maxlength="200" placeholder="${t === 'caixa' ? 'Ex.: limpeza e desinfecção' : t === 'dedetizacao' ? 'Ex.: baratas e formigas, produto usado' : 'Opcional'}"></label>
+    ${comArq ? `<label class="larga">Certificado (PDF ou imagem, até 10 MB)<input type="file" id="arq" accept="${ACEITOS.join(',')}" multiple></label>` : ''}
     <p class="larga fraco" id="dica"></p>
-    <fieldset class="larga"><legend>${T.uns[0].toUpperCase() + T.uns.slice(1)} <button type="button" class="liga" id="todos">Marcar todos</button></legend><div class="marcar">${L.map(e => { const p = PRAZO[prazo(e).estado]; return `<label><input type="checkbox" name="eq" value="${e.id}" ${sel.has(e.id) ? 'checked' : ''}><span><b>${esc(e.codigo)}</b> ${esc(local(e))}</span><span class="selo ${p[1]}">${p[0]}</span></label>`; }).join('')}</div></fieldset>
+    ${geral ? '' : `<fieldset class="larga"><legend>${T.uns[0].toUpperCase() + T.uns.slice(1)} <button type="button" class="liga" id="todos">Marcar todos</button></legend><div class="marcar">${L.map(e => { const p = PRAZO[prazo(e).estado]; return `<label><input type="checkbox" name="eq" value="${e.id}" ${sel.has(e.id) ? 'checked' : ''}><span><b>${esc(e.codigo)}</b> ${esc(local(e))}</span><span class="selo ${p[1]}">${p[0]}</span></label>`; }).join('')}</div></fieldset>`}
   </div><footer class="j-pe"><button type="button" class="btn" data-a="fechar">Cancelar</button><button type="submit" class="btn forte">${ic('check')}Registrar</button></footer></form>`);
   const f = $('form', d), marc = $$('[name=eq]', d);
   const dica = () => $('#dica', d).textContent = f.elements.situacao.value === 'previsto' ? 'Fica na agenda até você marcar como feito.' : ['corretiva', 'inspecao'].includes(f.elements.tipo.value) ? 'Entra no histórico, mas não muda o próximo vencimento.' : 'O próximo vencimento é recalculado a partir desta data.';
   f.elements.tipo.onchange = f.elements.situacao.onchange = dica; dica();
-  $('#todos', d).onclick = () => { const v = !marc.every(c => c.checked); marc.forEach(c => c.checked = v); };
+  if (!geral) $('#todos', d).onclick = () => { const v = !marc.every(c => c.checked); marc.forEach(c => c.checked = v); };
   aoEnviar(f, async ({ eq, ...v }) => {
-    const l = marc.filter(c => c.checked).map(c => c.value);
-    if (!l.length) return aviso('info', 'Marque pelo menos um');
+    let l = geral ? L.map(e => e.id) : marc.filter(c => c.checked).map(c => c.value);
+    if (!l.length && !geral) return aviso('info', 'Marque pelo menos um');
+    const arqs = comArq ? [...$('#arq', d).files] : [], ruim = arqs.map(recusa).find(Boolean);
+    if (ruim) return aviso('info', ...ruim);
     if (v.situacao === 'realizado' && v.data > iso(hoje())) return aviso('info', 'Essa data ainda não chegou', 'Para o futuro, escolha "Não, só agendar".');
     if ('custo' in v) v.custo = v.custo == null ? null : +v.custo;
+    // primeira dedetização: cria sozinho o cadastro "Empresa", que guarda o prazo e os certificados
+    if (!l.length) l = (await db.criar(T.tab, [{ tipo: t, codigo: 'Empresa', status: 'funcionando', periodicidade_meses: T.meses, ...(S.v2 ? { local: LOCAIS[0] } : {}) }])).map(e => e.id);
     await db.criar(T.tabServ, l.map(x => ({ ...v, [T.fk]: x })));
+    let falhou = 0;
+    for (const a of arqs) for (const x of l) { try { await db.anexar('equipamento', x, a); } catch { falhou++; } }
+    if (falhou) aviso('erro', 'O serviço foi registrado, mas o certificado não foi enviado', 'Abra o cartão e anexe de novo em Certificados e documentos.');
     tela.destaque = l[0];
-    fechar(); aviso('ok', v.situacao === 'previsto' ? 'Serviço agendado' : 'Serviço registrado', `${plural(l.length, T.um, T.uns)} em ${fmtData(v.data)}`); await tela.atualizar();
+    fechar(); aviso('ok', v.situacao === 'previsto' ? 'Serviço agendado' : 'Serviço registrado', `${geral ? 'Toda a empresa' : plural(l.length, T.um, T.uns)} em ${fmtData(v.data)}${arqs.length && !falhou ? ' · certificado anexado' : ''}`); await tela.atualizar();
   });
 };
 acoes.concluir = async ({ ids }) => {
