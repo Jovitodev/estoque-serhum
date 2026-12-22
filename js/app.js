@@ -130,4 +130,4 @@ acoes.instalar = async () => {
   if (!convite) return aviso('info', 'Para instalar no iPhone', 'No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início".');
   convite.prompt(); await convite.userChoice; convite = null; btnInst.hidden = true;
 };
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Service worker:', e.message));
+// O service worker é registrado em js/versao.js, que também avisa quando há versão nova.

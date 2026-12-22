@@ -1,8 +1,8 @@
 // Site: rede primeiro (sempre a versão nova), com cópia guardada para abrir sem internet.
 // Dados do banco (Supabase) nunca são guardados.
 const PREFIXO = 'estoque-serhum-';
-const CACHE = PREFIXO + 'v5';
-const ARQUIVOS = ['./', './index.html', './css/estilo.css', './js/app.js', './js/config.js', './js/dados.js', './js/ui.js', './js/prazos.js', './js/estoque.js', './js/manutencao.js', './js/inicio.js', './js/anexos.js', './js/fornecedores.js',
+const CACHE = PREFIXO + 'v6';
+const ARQUIVOS = ['./', './index.html', './css/estilo.css', './js/app.js', './js/versao.js', './js/config.js', './js/dados.js', './js/ui.js', './js/prazos.js', './js/estoque.js', './js/manutencao.js', './js/inicio.js', './js/anexos.js', './js/fornecedores.js',
   './vendor/supabase.js', './vendor/lucide.min.js', './vendor/figtree.woff2', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())));
