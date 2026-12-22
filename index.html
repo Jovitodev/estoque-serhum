@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Estoque Serhum</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://dhglonwoqutgrcxutkuk.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b2b29">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Estoque">
+  <link rel="icon" type="image/png" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="vendor/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/estilo.css">
+  <script src="vendor/lucide.min.js" defer></script>
+  <script src="vendor/supabase.js" defer></script>
+  <script src="js/app.js" type="module"></script>
+</head>
+<body>
+  <div id="carregando" class="cheia"><img src="icons/icon-192.png" width="72" height="72" alt=""><p>Carregando…</p></div>
+
+  <main id="login" class="cheia" hidden>
+    <div class="caixa">
+      <img src="icons/icon-192.png" width="60" height="60" alt="">
+      <h1>Estoque Serhum</h1>
+      <p>Entre com a mesma conta do Inventário.</p>
+      <form>
+        <label>E-mail<input type="email" name="email" required autocomplete="username"></label>
+        <label>Senha<span class="senha"><input type="password" name="senha" required autocomplete="current-password"><button type="button" class="so-ico" data-a="verSenha" aria-label="Mostrar senha"><i data-lucide="eye"></i></button></span></label>
+        <button type="submit" class="btn forte">Entrar</button>
+      </form>
+      <a id="esqueci" target="_blank" rel="noopener">Primeiro acesso ou esqueceu a senha? Abra o Inventário</a>
+    </div>
+  </main>
+
+  <main id="bloqueio" class="cheia" hidden></main>
+
+  <div id="app" hidden>
+    <aside id="menu">
+      <a class="marca" href="#/inicio"><img src="icons/icon-192.png" width="38" height="38" alt=""><span><b>Estoque</b>Serhum</span></a>
+      <nav></nav>
+      <button id="instalar" class="btn" data-a="instalar" hidden><i data-lucide="download"></i>Instalar aplicativo</button>
+      <footer><span id="eu"></span><button class="so-ico" data-a="tema" aria-label="Trocar tema claro ou escuro"><i data-lucide="sun-moon"></i></button><button class="so-ico" data-a="sair" aria-label="Sair"><i data-lucide="log-out"></i></button></footer>
+    </aside>
+    <div id="veu" data-a="fecharMenu"></div>
+    <div id="corpo">
+      <p id="demo" class="tarja" hidden>Demonstração: nada do que você fizer aqui é salvo.</p>
+      <p id="semrede" class="tarja" role="status" hidden>Sem conexão. Você está vendo os últimos dados carregados.</p>
+      <main id="tela" class="entra"></main>
+    </div>
+    <nav id="barra" aria-label="Principal">
+      <a href="#/inicio"><i data-lucide="layout-dashboard"></i>Início</a>
+      <a href="#/estoque"><i data-lucide="boxes"></i>Estoque</a>
+      <button data-a="novo" aria-label="Registrar"><i data-lucide="plus"></i></button>
+      <a href="#/manutencao"><i data-lucide="calendar-days"></i>Agenda</a>
+      <button class="simples" data-a="menu"><i data-lucide="menu"></i>Menu</button>
+    </nav>
+  </div>
+
+  <dialog id="janela"></dialog>
+  <div id="avisos" role="status" aria-live="polite" popover="manual"></div>
+</body>
+</html>

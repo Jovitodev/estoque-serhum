@@ -1,0 +1,6 @@
+# dados reais, só para teste local
+dados-demo.json
+*.csv
+*.xlsx
+.env
+.claude/settings.local.json

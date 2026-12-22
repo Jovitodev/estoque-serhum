@@ -1,0 +1,24 @@
+{
+  "name": "Estoque Serhum",
+  "short_name": "Estoque",
+  "description": "Estoque interno, manutenções e dedetização da Serhum.",
+  "id": "/estoque-serhum/",
+  "start_url": "./#/inicio",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "pt-BR",
+  "background_color": "#0b2b29",
+  "theme_color": "#0b2b29",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Estoque", "url": "./#/estoque", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Lista de compras", "url": "./#/compras", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Manutenção", "url": "./#/manutencao", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
