@@ -29,7 +29,7 @@ begin
 end $$;
 alter table public.inv_admins drop constraint if exists inv_admins_sistemas_ok;
 alter table public.inv_admins add constraint inv_admins_sistemas_ok
-  check (sistemas <@ array['inventario','estoque'] and cardinality(sistemas) >= 1);
+  check (array_to_string(sistemas, ',') ~ '^((inventario|estoque|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})(,|$))*$'); -- os códigos longos são aplicativos com link (aplicativos.sql)
 
 -- Administrador principal dos dois sistemas
 insert into public.inv_admins(email, nome, role, sistemas, added_by)
