@@ -33,12 +33,47 @@ export function msgErro(e) {
 const dlg = () => $('#janela');
 export function abrir(html, cls = '') {
   const d = dlg();
+  clearTimeout(saindo); d.style.removeProperty('--dy');
   d.className = cls; d.innerHTML = html;
   if (!d.open) d.showModal();
   icones();
   return d;
 }
-export const fechar = () => { if (dlg().open) dlg().close(); };
+const semAnimacao = matchMedia('(prefers-reduced-motion: reduce)');
+let saindo;
+export function fechar() {
+  const d = dlg();
+  if (!d.open || d.classList.contains('sai')) return;
+  if (semAnimacao.matches) return d.close();
+  d.classList.add('sai');
+  saindo = setTimeout(() => { d.classList.remove('sai'); d.close(); }, 200);
+}
+dlg().addEventListener('cancel', e => { e.preventDefault(); fechar(); });
+
+// No celular, puxar o painel para baixo pelo topo fecha
+{
+  let y0 = null, dy = 0, t0 = 0;
+  const d = dlg(), fim = () => {
+    if (y0 === null) return;
+    y0 = null; d.classList.remove('puxando');
+    if (dy > 110 || (dy > 30 && dy / (Date.now() - t0) > 0.5)) return fechar();
+    d.style.removeProperty('--dy');
+  };
+  d.addEventListener('touchstart', e => {
+    if (e.touches.length > 1 || !e.target.closest('.j-topo') || e.target.closest('button') || !matchMedia('(max-width: 900px), (max-height: 500px)').matches) return;
+    y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); d.classList.add('puxando');
+  }, { passive: true });
+  d.addEventListener('touchmove', e => { if (y0 !== null) { dy = Math.max(0, e.touches[0].clientY - y0); d.style.setProperty('--dy', dy + 'px'); } }, { passive: true });
+  d.addEventListener('touchend', fim); d.addEventListener('touchcancel', fim);
+}
+// Teclado do iPhone: ele cobre a página sem avisar o CSS, então o painel sobe por aqui
+if (window.visualViewport) {
+  const vv = window.visualViewport, ajustar = () => {
+    const coberto = vv.scale > 1.01 ? 0 : Math.max(0, innerHeight - vv.height - vv.offsetTop);
+    document.documentElement.style.setProperty('--teclado', (coberto > 80 ? coberto : 0) + 'px');
+  };
+  vv.addEventListener('resize', ajustar); vv.addEventListener('scroll', ajustar);
+}
 export function cabeca(icone, titulo, sub = '', cor = 'verde') {
   return `<header class="j-topo"><span class="ico ${cor}">${ic(icone)}</span><div><h2>${esc(titulo)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div><button type="button" class="so-ico" data-a="fechar" aria-label="Fechar">${ic('x')}</button></header>`;
 }
@@ -65,4 +100,5 @@ export const vazio = (icone, titulo, texto = '', acoes = '') => `<div class="vaz
 
 // Cada botão tem data-a="nome"; as telas registram aqui o que cada um faz. app.js preenche "tela".
 export const acoes = { fechar };
-export const tela = { desenhar() {}, async atualizar() {} };
+// "destaque" é o id do cartão que acabou de mudar: ele pisca na próxima vez que a tela for desenhada.
+export const tela = { desenhar() {}, async atualizar() {}, destaque: null };

@@ -70,7 +70,7 @@ function visaoGeral(v) {
 }
 function cartao(e) {
   const T = TIPOS[e.cat], p = prazo(e), [rot, cor, icone] = PRAZO[p.estado], [st, stCor] = STATUS[e.status];
-  return `<article class="cartao item"><button class="item-topo" data-a="verEquip" data-id="${e.id}"><span class="ico ${T.cor}">${ic(T.icone)}</span><span class="nome"><b>${esc(e.codigo)}</b><small>${esc(local(e))}</small></span>${e.status === 'funcionando' ? '' : `<span class="selo ${stCor}">${st}</span>`}</button>
+  return `<article class="cartao item" data-card="${e.id}"><button class="item-topo" data-a="verEquip" data-id="${e.id}"><span class="ico ${T.cor}">${ic(T.icone)}</span><span class="nome"><b>${esc(e.codigo)}</b><small>${esc(local(e))}</small></span>${e.status === 'funcionando' ? '' : `<span class="selo ${stCor}">${st}</span>`}</button>
     ${detalhes(e).length ? `<p class="etiquetas">${detalhes(e).map(x => `<span>${esc(x)}</span>`).join('')}</p>` : ''}
     <div class="prazo"><span class="selo ${cor}">${ic(icone)}${rot}</span><small>${p.dias == null ? '' : textoDias(p.dias)}</small></div>
     <div class="barra"><i class="${cor}" style="width:${p.pct}%"></i></div>
@@ -154,6 +154,7 @@ acoes.servico = ({ t, ids = '' }) => {
     if (v.situacao === 'realizado' && v.data > iso(hoje())) return aviso('info', 'Essa data ainda não chegou', 'Para o futuro, escolha "Não, só agendar".');
     if ('custo' in v) v.custo = v.custo == null ? null : +v.custo;
     await db.criar(T.tabServ, l.map(x => ({ ...v, [T.fk]: x })));
+    tela.destaque = l[0];
     fechar(); aviso('ok', v.situacao === 'previsto' ? 'Serviço agendado' : 'Serviço registrado', `${plural(l.length, T.um, T.uns)} em ${fmtData(v.data)}`); await tela.atualizar();
   });
 };

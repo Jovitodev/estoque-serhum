@@ -53,12 +53,12 @@ export function telaEstoque(v, cat) {
 function cartao(i) {
   const c = CATS[i.categoria], n = nivel(i), d = diasValidade(i);
   const pct = i.minimo ? Math.min(100, i.quantidade / (i.minimo * 2) * 100) : i.quantidade ? 100 : 0;
-  return `<article class="cartao item">
+  return `<article class="cartao item produto" data-card="${i.id}">
     <button class="item-topo" data-a="verItem" data-id="${i.id}"><span class="ico ${c.cor}">${ic(c.icone)}</span><span class="nome"><b>${esc(i.nome)}</b><small>${esc(i.local || c.nome)}</small></span>${selo(i)}</button>
     <div class="saldo"><b>${num(i.quantidade)}</b><span>${esc(i.unidade)}</span><small>mínimo ${num(i.minimo)}</small></div>
     <div class="barra"><i class="${NIVEL[n][1]}" style="width:${pct}%"></i></div>
     ${d != null && d <= AVISO_DIAS ? `<p class="nota ${d < 0 ? 'vermelho' : 'ambar'}">${ic('calendar-x')}Validade: ${textoDias(d).toLowerCase()}</p>` : ''}
-    <div class="item-pe"><button class="btn" data-a="mov" data-t="saida" data-id="${i.id}" ${i.quantidade <= 0 ? 'disabled' : ''}>${ic('minus')}Saída</button><button class="btn" data-a="mov" data-t="entrada" data-id="${i.id}">${ic('plus')}Entrada</button></div>
+    <div class="item-pe"><button class="btn" data-a="mov" data-t="saida" data-id="${i.id}" ${i.quantidade <= 0 ? 'disabled' : ''} aria-label="Saída de ${esc(i.nome)}">${ic('minus')}<span>Saída</span></button><button class="btn" data-a="mov" data-t="entrada" data-id="${i.id}" aria-label="Entrada de ${esc(i.nome)}">${ic('plus')}<span>Entrada</span></button></div>
   </article>`;
 }
 
@@ -149,7 +149,7 @@ acoes.mov = ({ id, t = 'saida', qtd }) => {
   q.oninput = previa; if (!fixo) f.elements.id.onchange = previa; previa();
   aoEnviar(f, async v => {
     const i = await db.movimentar(v.id, t, +v.qtd, v.destino || null, v.motivo);
-    fechar(); aviso('ok', `${nome} registrada`, `${i.nome}: agora ${num(i.quantidade)} ${i.unidade}`); await tela.atualizar();
+    tela.destaque = i.id; fechar(); aviso('ok', `${nome} registrada`, `${i.nome}: agora ${num(i.quantidade)} ${i.unidade}`); await tela.atualizar();
   });
 };
 export function linhaMov(m) {

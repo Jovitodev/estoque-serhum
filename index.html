@@ -13,6 +13,13 @@
   <meta name="apple-mobile-web-app-title" content="Estoque">
   <link rel="icon" type="image/png" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/abertura-393x852.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/abertura-430x932.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/abertura-402x874.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/abertura-440x956.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/abertura-390x844.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/abertura-375x812.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/abertura-375x667.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="vendor/figtree.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/estilo.css">
@@ -48,6 +55,12 @@
     </aside>
     <div id="veu" data-a="fecharMenu"></div>
     <div id="corpo">
+      <header id="topo">
+        <a class="marca" href="#/inicio"><img src="icons/icon-192.png" width="32" height="32" alt=""><span><b>Estoque</b></span></a>
+        <b id="topoTitulo" aria-hidden="true"></b>
+        <button class="so-ico" data-a="tema" aria-label="Trocar tema claro ou escuro"><i data-lucide="sun-moon"></i></button>
+        <a class="so-ico" href="#/compras" aria-label="Lista de compras"><i data-lucide="shopping-cart"></i><em id="topoCompras"></em></a>
+      </header>
       <p id="demo" class="tarja" hidden>Demonstração: nada do que você fizer aqui é salvo.</p>
       <p id="semrede" class="tarja" role="status" hidden>Sem conexão. Você está vendo os últimos dados carregados.</p>
       <main id="tela" class="entra"></main>

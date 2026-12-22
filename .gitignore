@@ -4,3 +4,6 @@ dados-demo.json
 *.xlsx
 .env
 .claude/settings.local.json
+
+# cadastros reais da empresa
+banco/dados-*.sql

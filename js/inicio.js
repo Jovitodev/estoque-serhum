@@ -8,7 +8,7 @@ export function telaInicio(v) {
   const comprar = aComprar(), pend = pendentes(), val = vencendo(), ag = agenda(), def = comDefeito(), serv = [...def.map(linhaDefeito), ...ag.map(linhaAgenda)], h = new Date().getHours();
   const atras = pend.filter(e => ag.some(a => a.estado === 'vencida' && a.ids.includes(e.id))).length;
   const frases = [comprar.length && plural(comprar.length, 'item para comprar', 'itens para comprar'), pend.length && plural(pend.length, 'manutenção perto do prazo ou vencida', 'manutenções perto do prazo ou vencidas'), def.length && plural(def.length, 'equipamento com defeito', 'equipamentos com defeito')].filter(Boolean);
-  const kpi = (n, rot, icone, cor, href, sub) => `<a class="cartao kpi" href="${href}"><span class="ico ${cor}">${ic(icone)}</span><b>${num(n)}</b><span>${rot}</span><small>${sub}</small></a>`;
+  const kpi = (n, rot, icone, cor, href, sub) => `<a class="cartao kpi" href="${href}"><span class="ico ${cor}">${ic(icone)}</span><b data-conta="${n}">${num(n)}</b><span>${rot}</span><small>${sub}</small></a>`;
   const urg = [...comprar.map(i => ({ i, o: nivel(i) === 'zerado' ? 0 : 1, s: selo(i), t: `Tem ${num(i.quantidade)} ${i.unidade} · mínimo ${num(i.minimo)}` })),
     ...val.map(i => ({ i, o: diasValidade(i) < 0 ? 0 : 1, s: `<span class="selo ${diasValidade(i) < 0 ? 'vermelho' : 'ambar'}">${ic('calendar-x')}Validade</span>`, t: textoDias(diasValidade(i)) }))].sort((a, b) => a.o - b.o);
   v.innerHTML = `
