@@ -1,6 +1,7 @@
 import { S, db, sala } from './dados.js';
 import { $, $$, esc, norm, num, dinheiro, ic, icones, abrir, fechar, cabeca, confirmar, aoEnviar, aviso, msgErro, opcoes, plural, fmtData, vazio, acoes, tela } from './ui.js';
 import { prazo, textoDias, iso, hoje, dataLocal, diasAte } from './prazos.js';
+import { blocoAnexos, anexosDe, apagarAnexosDe, FALTA_BANCO } from './anexos.js';
 
 const STATUS = { funcionando: ['Funcionando', 'verde'], manutencao: ['Em manutenção', 'ambar'], defeito: ['Com defeito', 'vermelho'], desativado: ['Desativado', 'cinza'] };
 export const PRAZO = { emdia: ['Em dia', 'verde', 'shield-check'], proxima: ['Vence em breve', 'ambar', 'clock-alert'], vencida: ['Vencida', 'vermelho', 'siren'], sem: ['Sem registro', 'cinza', 'circle-help'], inativo: ['Desativado', 'cinza', 'power-off'] };
@@ -10,7 +11,8 @@ export const TIPOS = {
   ar: { nome: 'Ar-condicionado', varios: 'Ar-condicionados', um: 'aparelho', uns: 'aparelhos', icone: 'air-vent', cor: 'azul', prefixo: 'AC', meses: 6, servs: ['preventiva', 'limpeza', 'corretiva', 'instalacao'], tab: 'inv_ar', tabServ: 'inv_ar_manutencoes', fk: 'ar_id' },
   filtro: { nome: 'Filtro', varios: 'Filtros de água', um: 'filtro', uns: 'filtros', icone: 'droplets', cor: 'verde', prefixo: 'FIL', meses: 6, servs: ['troca_refil', 'limpeza', 'inspecao', 'corretiva', 'instalacao'] },
   extintor: { nome: 'Extintor', varios: 'Extintores', um: 'extintor', uns: 'extintores', icone: 'fire-extinguisher', cor: 'vermelho', prefixo: 'EXT', meses: 12, servs: ['recarga', 'inspecao', 'corretiva', 'instalacao'] },
-  dedetizacao: { nome: 'Dedetização', varios: 'Dedetização', um: 'área', uns: 'áreas', icone: 'bug-off', cor: 'roxo', prefixo: 'ÁREA', meses: 6, servs: ['aplicacao', 'inspecao'] },
+  dedetizacao: { nome: 'Dedetização', varios: 'Dedetização', um: 'área', uns: 'áreas', icone: 'bug-off', cor: 'roxo', prefixo: 'ÁREA', meses: 6, servs: ['aplicacao', 'inspecao'], fem: true },
+  caixa: { nome: "Caixa d'água", varios: "Caixa d'água", um: 'caixa', uns: 'caixas', icone: 'waves', cor: 'azul', prefixo: 'CX', meses: 6, servs: ['limpeza', 'inspecao', 'corretiva'], fem: true },
 };
 for (const k in TIPOS) TIPOS[k] = { tab: 'est_equipamentos', tabServ: 'est_servicos', fk: 'equipamento_id', ...TIPOS[k] };
 const eqp = id => S.equip.find(e => e.id === id);
@@ -18,7 +20,9 @@ const doTipo = t => S.equip.filter(e => e.cat === t);
 export const pendentes = t => S.equip.filter(e => (!t || e.cat === t) && ['vencida', 'proxima'].includes(prazo(e).estado));
 const btu = n => n ? num(n) + ' BTU' : '';
 const detalhes = e => (e.cat === 'ar' ? [btu(e.btu), e.marca, e.modelo, e.tipo] : [e.capacidade, e.marca, e.modelo]).filter(Boolean);
-const local = e => sala(e.sala_id)?.nome || 'Sem sala';
+const local = e => sala(e.sala_id)?.nome || e.local || 'Sem sala';
+// Locais que não são uma sala (ficam na coluna "local")
+const LOCAIS = ['Toda a empresa', "Caixa d'água"];
 
 // Junta o que vence no mesmo dia: "14 aparelhos em 09/01" em vez de 14 linhas iguais
 export function agenda() {
@@ -43,8 +47,8 @@ export function telaManutencao(v, t) {
   const T = TIPOS[t], L = doTipo(t), servs = S.servs.filter(s => s.cat === t), P = L.map(e => prazo(e));
   const n = k => P.filter(p => p.estado === k).length, prox = agenda().find(a => a.cat === t);
   v.innerHTML = `
-    <div class="titulo"><div><h1>${T.varios}</h1><p>${L.length ? plural(L.length, T.um, T.uns) + (t === 'ar' ? ` · ${num(L.filter(e => e.status !== 'desativado').reduce((s, e) => s + (e.btu || 0), 0))} BTU · mesmos dados do Inventário` : '') : `Nenhum${t === 'dedetizacao' ? 'a' : ''} ${T.um} cadastrad${t === 'dedetizacao' ? 'a' : 'o'} ainda`}</p></div>
-      <div class="acoes">${L.length ? `<button class="btn" data-a="servico" data-t="${t}">${ic('calendar-check')}Registrar serviço</button>` : ''}<button class="btn forte" data-a="equip" data-t="${t}">${ic('plus')}Nov${t === 'dedetizacao' ? 'a' : 'o'} ${T.um}</button></div></div>
+    <div class="titulo"><div><h1>${T.varios}</h1><p>${L.length ? plural(L.length, T.um, T.uns) + (t === 'ar' ? ` · ${num(L.filter(e => e.status !== 'desativado').reduce((s, e) => s + (e.btu || 0), 0))} BTU · mesmos dados do Inventário` : '') : `Nenhum${T.fem ? 'a' : ''} ${T.um} cadastrad${T.fem ? 'a' : 'o'} ainda`}</p></div>
+      <div class="acoes">${L.length ? `<button class="btn" data-a="servico" data-t="${t}">${ic('calendar-check')}Registrar serviço</button>` : ''}<button class="btn forte" data-a="equip" data-t="${t}">${ic('plus')}Nov${T.fem ? 'a' : 'o'} ${T.um}</button></div></div>
     ${abasTipos(t)}
     ${prox ? `<div class="faixa ${PRAZO[prox.estado][1]}">${ic(PRAZO[prox.estado][2])}<div><b>${prox.dias < 0 ? 'Atrasado desde' : 'Próximo serviço:'} ${fmtData(prox.data)}</b><span>${textoDias(prox.dias)} · ${plural(prox.ids.length, T.um, T.uns)}${prox.rotulo ? ' · ' + esc(prox.rotulo) : ''}</span></div>${prox.servs ? `<button class="btn" data-a="concluir" data-ids="${prox.servs.join()}">${ic('check')}Marcar como feito</button>` : prox.ids[0] ? `<button class="btn" data-a="servico" data-t="${t}" data-ids="${prox.ids.filter(Boolean).join()}">Registrar</button>` : ''}</div>` : ''}
     ${L.length || servs.length ? `<div class="filtros"><div class="fichas"><button data-aba="lista" class="${F.aba === 'lista' ? 'on' : ''}">${T.uns[0].toUpperCase() + T.uns.slice(1)} ${L.length}</button><button data-aba="hist" class="${F.aba === 'hist' ? 'on' : ''}">Histórico ${servs.length}</button></div>
@@ -53,7 +57,7 @@ export function telaManutencao(v, t) {
   const lista = () => {
     const q = norm(F.q), r = L.filter(e => (!F.prazo || prazo(e).estado === F.prazo) && (!q || norm([e.codigo, local(e), ...detalhes(e)].join(' ')).includes(q)));
     $('#lista', v).innerHTML = F.aba === 'hist' ? historico(servs)
-      : !L.length ? vazio(T.icone, t === 'dedetizacao' ? 'Cadastre as áreas dedetizadas' : `Cadastre os ${T.uns}`, t === 'dedetizacao' ? 'Pode ser o escritório inteiro ou uma área por sala. O sistema avisa quando vencer.' : 'Informe a data do último serviço e o sistema calcula o próximo.', `<button class="btn forte" data-a="equip" data-t="${t}">${ic('plus')}Cadastrar</button>`)
+      : !L.length ? vazio(T.icone, t === 'dedetizacao' ? 'Cadastre as áreas dedetizadas' : `Cadastre ${T.fem ? 'as' : 'os'} ${T.uns}`, t === 'dedetizacao' ? 'Pode ser o escritório inteiro ou uma área por sala. O sistema avisa quando vencer.' : 'Informe a data do último serviço e o sistema calcula o próximo.', `<button class="btn forte" data-a="equip" data-t="${t}">${ic('plus')}Cadastrar</button>`)
       : !r.length ? vazio('search-x', 'Nada com esse filtro') : `<div class="grade">${r.map(cartao).join('')}</div>`;
     icones();
   };
@@ -94,23 +98,27 @@ acoes.verEquip = ({ id }) => {
     <div class="fatos">${fato('Situação', STATUS[e.status][0])}${fato('Líder da sala', s?.lider)}${fato('Capacidade', e.cat === 'ar' ? btu(e.btu) : e.capacidade)}${fato('Marca', e.marca)}${fato('Modelo', e.modelo)}${fato('Tipo', e.cat === 'ar' && e.tipo)}${fato('Último serviço', fmtData(e.ultima_manutencao))}${fato('A cada', plural(e.periodicidade_meses, 'mês', 'meses'))}${e.teste_hidrostatico ? fato('Teste hidrostático', fmtData(e.teste_hidrostatico)) : ''}</div>
     ${e.observacoes ? `<p class="obs">${esc(e.observacoes)}</p>` : ''}
     <h3>Histórico</h3>${h.length ? `<ul class="linhas">${h.map(x => linhaServ(x)).join('')}</ul>` : '<p class="fraco">Nenhum serviço registrado.</p>'}
+    ${blocoAnexos('equipamento', id, 'verEquip', 'Certificados e documentos')}
   </div><footer class="j-pe"><button class="btn perigo-leve" data-a="apagarEquip" data-id="${id}">${ic('trash-2')}Excluir</button><button class="btn" data-a="equip" data-t="${e.cat}" data-id="${id}">${ic('pencil')}Editar</button><button class="btn forte" data-a="servico" data-t="${e.cat}" data-ids="${id}">${ic('calendar-check')}Registrar</button></footer>`);
 };
 acoes.equip = ({ t, id }) => {
-  const T = TIPOS[t], ar = t === 'ar', ded = t === 'dedetizacao';
+  const T = TIPOS[t], ar = t === 'ar', ded = t === 'dedetizacao' || t === 'caixa';
+  if (t === 'caixa' && !S.v2) return aviso('info', ...FALTA_BANCO);
   const max = Math.max(0, ...doTipo(t).map(e => +(e.codigo.match(/\d+/)?.[0] || 0)));
-  const e = id ? eqp(id) : { codigo: `${T.prefixo} ${String(max + 1).padStart(2, '0')}`, status: 'funcionando', periodicidade_meses: T.meses, tipo: 'Split' };
+  const e = id ? eqp(id) : { codigo: `${T.prefixo} ${String(max + 1).padStart(2, '0')}`, status: 'funcionando', periodicidade_meses: T.meses, tipo: 'Split', local: t === 'caixa' ? LOCAIS[1] : null };
+  const locais = ar || !S.v2 ? [] : [...new Set([...LOCAIS, e.local].filter(Boolean))].map(x => ['@' + x, x]);
   const marcas = [...new Set([...doTipo(t).map(x => x.marca), ...(ar ? ['GREE', 'LG', 'SAMSUNG', 'MIDEA', 'SPRINGER', 'DAIKIN', 'CONSUL', 'FUJITSU'] : [])].filter(Boolean))];
   const st = Object.entries(STATUS).filter(([k]) => !ded || ['funcionando', 'desativado'].includes(k)).map(([k, x]) => [k, ded ? { funcionando: 'Ativa', desativado: 'Desativada' }[k] : x[0]]);
-  const d = abrir(`<form>${cabeca(T.icone, id ? `Editar ${e.codigo}` : `Nov${ded ? 'a' : 'o'} ${ded ? 'área' : T.nome.toLowerCase()}`, ar ? 'Também muda no Inventário' : '', T.cor)}<div class="j-corpo campos">
-    <label>${ded ? 'Nome da área' : 'Código'}<input name="codigo" required maxlength="40" value="${esc(e.codigo)}"></label>
-    <label>Sala<select name="sala_id">${opcoes([['', ded ? 'Várias ou nenhuma' : 'Sem sala'], ...S.salas.map(s => [s.id, s.nome])], e.sala_id)}</select></label>
+  const d = abrir(`<form>${cabeca(T.icone, id ? `Editar ${e.codigo}` : `Nov${T.fem ? 'a' : 'o'} ${t === 'dedetizacao' ? 'área' : T.nome.toLowerCase()}`, ar ? 'Também muda no Inventário' : '', T.cor)}<div class="j-corpo campos">
+    <label>${t === 'dedetizacao' ? 'Nome da área' : 'Código'}<input name="codigo" required maxlength="40" value="${esc(e.codigo)}"></label>
+    <label>${ar ? 'Sala' : 'Local'}<select name="sala_id">${opcoes([['', ded ? 'Várias ou nenhuma' : 'Sem sala'], ...locais, ...S.salas.map(s => [s.id, s.nome])], e.sala_id || (e.local && locais.length ? '@' + e.local : ''))}</select></label>
     <label>Situação<select name="status">${opcoes(st, e.status)}</select></label>
     ${ar ? `<label>Capacidade (BTU)<input name="btu" type="number" min="0" step="1" inputmode="numeric" value="${e.btu ?? ''}"></label><label>Tipo<select name="tipo">${opcoes([...new Set(['Split', 'Split Inverter', 'Janela', 'Piso-teto', 'Cassete', 'Portátil', e.tipo].filter(Boolean))].map(x => [x, x]), e.tipo)}</select></label>` : ''}
     ${t === 'extintor' ? `<label>Carga<input name="modelo" maxlength="40" list="cargas" value="${esc(e.modelo)}" placeholder="Ex.: Pó ABC"><datalist id="cargas"><option value="Pó ABC"><option value="Pó BC"><option value="CO2"><option value="Água"></datalist></label><label>Capacidade<input name="capacidade" maxlength="20" value="${esc(e.capacidade)}" placeholder="Ex.: 6 kg"></label>` : ''}
+    ${t === 'caixa' ? `<label>Capacidade<input name="capacidade" maxlength="20" value="${esc(e.capacidade)}" placeholder="Ex.: 1.000 L"></label>` : ''}
     ${ded ? '' : `<label>Marca<input name="marca" maxlength="40" list="marcas" value="${esc(e.marca)}"><datalist id="marcas">${marcas.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>`}
     ${ar || t === 'filtro' ? `<label>Modelo<input name="modelo" maxlength="40" value="${esc(e.modelo)}"></label>` : ''}
-    <label>${{ ar: 'Última manutenção', filtro: 'Última troca do refil', extintor: 'Última recarga', dedetizacao: 'Última dedetização' }[t]}<input name="ultima_manutencao" type="date" value="${e.ultima_manutencao || ''}"></label>
+    <label>${{ ar: 'Última manutenção', filtro: 'Última troca do refil', extintor: 'Última recarga', dedetizacao: 'Última dedetização', caixa: 'Última limpeza' }[t]}<input name="ultima_manutencao" type="date" value="${e.ultima_manutencao || ''}"></label>
     <label>Repetir a cada (meses)<input name="periodicidade_meses" type="number" required min="1" max="${ar ? 36 : 60}" inputmode="numeric" value="${e.periodicidade_meses}"></label>
     ${t === 'extintor' ? `<label>Vencimento do teste hidrostático<input name="teste_hidrostatico" type="date" value="${e.teste_hidrostatico || ''}"></label>` : ''}
     <label class="larga">Observações<textarea name="observacoes" rows="2">${esc(e.observacoes)}</textarea></label>
@@ -119,14 +127,15 @@ acoes.equip = ({ t, id }) => {
     f.periodicidade_meses = +f.periodicidade_meses;
     if (ar) { f.btu = f.btu ? +f.btu : null; f.codigo = f.codigo.toUpperCase(); f.marca = f.marca?.toUpperCase() ?? null; } // padrão do Inventário
     else f.tipo = t;
+    if (locais.length) { f.local = f.sala_id?.startsWith('@') ? f.sala_id.slice(1) : null; if (f.local) f.sala_id = null; }
     id ? await db.mudar(T.tab, id, f) : await db.criar(T.tab, [f]);
     fechar(); aviso('ok', 'Cadastro salvo', f.codigo); await tela.atualizar();
   });
 };
 acoes.apagarEquip = async ({ id }) => {
   const e = eqp(id);
-  if (!await confirmar({ titulo: `Excluir ${e.codigo}?`, texto: `${e.cat === 'ar' ? 'Ele também sai do Inventário. ' : ''}O histórico de serviços é mantido. Se só parou de ser usado, prefira editar e marcar como Desativado.` })) return;
-  try { await db.apagar(TIPOS[e.cat].tab, id); aviso('ok', 'Excluído', e.codigo); await tela.atualizar(); } catch (x) { aviso('erro', 'Não foi possível excluir', msgErro(x)); }
+  if (!await confirmar({ titulo: `Excluir ${e.codigo}?`, texto: `${e.cat === 'ar' ? 'Ele também sai do Inventário. ' : ''}O histórico de serviços é mantido${anexosDe(id).length ? ', mas os documentos anexados são apagados' : ''}. Se só parou de ser usado, prefira editar e marcar como Desativado.` })) return;
+  try { await apagarAnexosDe(id); await db.apagar(TIPOS[e.cat].tab, id); aviso('ok', 'Excluído', e.codigo); await tela.atualizar(); } catch (x) { aviso('erro', 'Não foi possível excluir', msgErro(x)); }
 };
 
 /* ================= Serviço ================= */
@@ -137,10 +146,10 @@ acoes.servico = ({ t, ids = '' }) => {
     <label>Serviço<select name="tipo">${opcoes(T.servs.map(k => [k, SERV[k]]))}</select></label>
     <label>Data<input name="data" type="date" required value="${iso(hoje())}"></label>
     <label>Já foi feito?<select name="situacao">${opcoes([['realizado', 'Sim, realizado'], ['previsto', 'Não, só agendar']])}</select></label>
-    <label>Empresa<input name="empresa" maxlength="80" list="empresas"><datalist id="empresas">${[...new Set(S.servs.map(s => s.empresa).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+    <label>Empresa<input name="empresa" maxlength="80" list="empresas"><datalist id="empresas">${[...new Set([...S.forn.map(x => x.nome), ...S.servs.map(s => s.empresa)].filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
     <label>Técnico ou responsável<input name="responsavel" maxlength="80"></label>
     ${t === 'ar' ? '' : '<label>Custo de cada (R$)<input name="custo" type="number" min="0" step="0.01" inputmode="decimal"></label>'}
-    <label class="larga">Descrição<input name="descricao" maxlength="200" placeholder="${t === 'dedetizacao' ? 'Ex.: baratas e formigas, produto usado' : 'Opcional'}"></label>
+    <label class="larga">Descrição<input name="descricao" maxlength="200" placeholder="${t === 'caixa' ? 'Ex.: limpeza e desinfecção' : t === 'dedetizacao' ? 'Ex.: baratas e formigas, produto usado' : 'Opcional'}"></label>
     <p class="larga fraco" id="dica"></p>
     <fieldset class="larga"><legend>${T.uns[0].toUpperCase() + T.uns.slice(1)} <button type="button" class="liga" id="todos">Marcar todos</button></legend><div class="marcar">${L.map(e => { const p = PRAZO[prazo(e).estado]; return `<label><input type="checkbox" name="eq" value="${e.id}" ${sel.has(e.id) ? 'checked' : ''}><span><b>${esc(e.codigo)}</b> ${esc(local(e))}</span><span class="selo ${p[1]}">${p[0]}</span></label>`; }).join('')}</div></fieldset>
   </div><footer class="j-pe"><button type="button" class="btn" data-a="fechar">Cancelar</button><button type="submit" class="btn forte">${ic('check')}Registrar</button></footer></form>`);

@@ -4,6 +4,7 @@ import { $, $$, esc, num, ic, icones, aoEnviar, aviso, msgErro, autor, fechar, a
 import { CATS, aComprar, telaEstoque, telaCompras, telaMovimentos } from './estoque.js';
 import { TIPOS, pendentes, telaManutencao } from './manutencao.js';
 import { telaInicio } from './inicio.js';
+import { telaFornecedores } from './fornecedores.js';
 
 /* ---------- Tema ---------- */
 const tema = t => { document.documentElement.dataset.tema = t; $('meta[name=theme-color]').content = t === 'escuro' ? '#10211f' : '#0b2b29'; };
@@ -12,11 +13,11 @@ tema(salvo || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : '
 acoes.tema = () => { const t = document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro'; tema(t); try { localStorage.setItem('estoque-tema', t); } catch { /* idem */ } };
 
 /* ---------- Navegação ---------- */
-const ROTAS = { inicio: telaInicio, estoque: telaEstoque, compras: telaCompras, movimentos: telaMovimentos, manutencao: telaManutencao };
+const ROTAS = { inicio: telaInicio, estoque: telaEstoque, compras: telaCompras, movimentos: telaMovimentos, manutencao: telaManutencao, fornecedores: telaFornecedores };
 const link = (href, icone, nome, id = '') => `<a href="#/${href}">${ic(icone)}<span>${nome}</span>${id ? `<em id="${id}"></em>` : ''}</a>`;
 $('#menu nav').innerHTML = `${link('inicio', 'layout-dashboard', 'Início')}
   <small>Estoque</small>${link('estoque', 'boxes', 'Todos os itens')}${['limpeza', 'expediente', 'cozinha'].map(k => link(`estoque/${k}`, CATS[k].icone, CATS[k].nome)).join('')}${link('compras', 'shopping-cart', 'Lista de compras', 'nCompras')}${link('movimentos', 'arrow-left-right', 'Movimentações')}
-  <small>Manutenção</small>${link('manutencao', 'calendar-days', 'Agenda')}${Object.entries(TIPOS).map(([k, T]) => link(`manutencao/${k}`, T.icone, T.varios, 'n-' + k)).join('')}
+  <small>Manutenção</small>${link('manutencao', 'calendar-days', 'Agenda')}${Object.entries(TIPOS).map(([k, T]) => link(`manutencao/${k}`, T.icone, T.varios, 'n-' + k)).join('')}${link('fornecedores', 'handshake', 'Fornecedores')}
   <small>Serhum</small><a href="${CENTRAL_URL}">${ic('layout-grid')}<span>Todos os aplicativos</span></a>`;
 
 let pronto = false;
@@ -25,7 +26,7 @@ tela.desenhar = () => {
   if (!pronto) return;
   const [r, sub] = rota(), aqui = `#/${r}${sub ? '/' + sub : ''}`;
   $$('#menu nav a').forEach(a => a.classList.toggle('on', a.hash === aqui));
-  const naBarra = { compras: 'estoque', movimentos: 'estoque' }[r] || r;
+  const naBarra = { compras: 'estoque', movimentos: 'estoque', fornecedores: 'manutencao' }[r] || r;
   $$('#barra a').forEach(a => a.classList.toggle('on', a.hash === '#/' + naBarra));
   $('#barra').style.setProperty('--pos', { inicio: 0, estoque: 1, manutencao: 3 }[naBarra]);
   const n = (id, q) => { $('#' + id).textContent = q || ''; };
@@ -37,7 +38,7 @@ tela.desenhar = () => {
 };
 
 /* ---------- Animação de entrada ---------- */
-const ORDEM = ['inicio', 'estoque', 'compras', 'movimentos', 'manutencao'];
+const ORDEM = ['inicio', 'estoque', 'compras', 'movimentos', 'manutencao', 'fornecedores'];
 let anterior = 0, fimEntrada;
 // Só ao trocar de tela: atualizar dados ou filtrar não repete a animação
 function animarEntrada() {
