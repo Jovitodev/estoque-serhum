@@ -80,8 +80,8 @@ acoes.item = ({ id, cat }) => {
     <label class="larga">Nome<input name="nome" required maxlength="80" value="${esc(i.nome)}" placeholder="Ex.: Papel A4"></label>
     <label>Categoria<select name="categoria">${opcoes(Object.entries(CATS).map(([k, c]) => [k, c.nome]), i.categoria)}</select></label>
     <label>Unidade<input name="unidade" list="unidades" required maxlength="12" value="${esc(i.unidade)}"><datalist id="unidades">${UNIDADES.map(u => `<option value="${u}">`).join('')}</datalist></label>
-    ${id ? '' : '<label>Quantidade atual<input name="inicial" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>'}
-    <label>Avisar quando chegar em<input name="minimo" type="number" min="0" step="0.01" inputmode="decimal" value="${i.minimo}" placeholder="0"></label>
+    ${id ? '' : '<label>Quantidade atual<input name="inicial" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>'}
+    <label>Avisar quando chegar em<input name="minimo" type="number" min="0" step="1" inputmode="numeric" value="${i.minimo}" placeholder="0"></label>
     <label>Local<input name="local" maxlength="60" value="${esc(i.local)}" placeholder="Ex.: Armário da copa"></label>
     <label>Validade<input name="validade" type="date" value="${i.validade || ''}"></label>
     <label class="larga">Observações<textarea name="observacoes" rows="2">${esc(i.observacoes)}</textarea></label>
@@ -114,7 +114,7 @@ acoes.comuns = ({ cat }) => {
   const lista = COMUNS[cat].filter(([n]) => !existe.has(norm(n)));
   const d = abrir(`<form>${cabeca('list-plus', 'Cadastro rápido', 'Marque o que a empresa usa. Dá para mudar tudo depois.')}<div class="j-corpo">
     <div class="fichas">${Object.entries(CATS).filter(([k]) => COMUNS[k].length).map(([k, c]) => `<button type="button" data-a="comuns" data-cat="${k}" class="${k === cat ? 'on' : ''}">${c.nome}</button>`).join('')}</div>
-    ${lista.length ? `<div class="rapido"><div class="rapido-cab"><span>Item</span><span>Tem agora</span><span>Mínimo</span></div>${lista.map(([n, u], k) => `<div class="rapido-l"><label><input type="checkbox" name="m${k}"><span>${n} <small>${u}</small></span></label><input name="q${k}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" aria-label="Quantidade de ${n}"><input name="n${k}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" aria-label="Mínimo de ${n}"></div>`).join('')}</div>` : '<p class="fraco">Todos os itens sugeridos desta categoria já estão cadastrados.</p>'}
+    ${lista.length ? `<div class="rapido"><div class="rapido-cab"><span>Item</span><span>Tem agora</span><span>Mínimo</span></div>${lista.map(([n, u], k) => `<div class="rapido-l"><label><input type="checkbox" name="m${k}"><span>${n} <small>${u}</small></span></label><input name="q${k}" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="Quantidade de ${n}"><input name="n${k}" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="Mínimo de ${n}"></div>`).join('')}</div>` : '<p class="fraco">Todos os itens sugeridos desta categoria já estão cadastrados.</p>'}
   </div><footer class="j-pe"><button type="button" class="btn" data-a="fechar">Cancelar</button><button type="submit" class="btn forte" ${lista.length ? '' : 'disabled'}>${ic('check')}Cadastrar marcados</button></footer></form>`);
   $$('.rapido-l input[type=number]', d).forEach(x => x.oninput = () => { if (x.value) $('input[type=checkbox]', x.parentElement).checked = true; });
   aoEnviar($('form', d), async f => {
@@ -133,7 +133,7 @@ acoes.mov = ({ id, t = 'saida', qtd }) => {
   const [nome, icone, cor] = TIPO[t], fixo = id && item(id);
   const d = abrir(`<form>${cabeca(icone, nome, fixo ? fixo.nome : { entrada: 'O que chegou?', saida: 'O que está saindo?', ajuste: 'O que foi contado?' }[t], cor)}<div class="j-corpo campos">
     ${fixo ? `<input type="hidden" name="id" value="${id}">` : `<label class="larga">Item<select name="id" required><option value="">Escolha o item</option>${Object.entries(CATS).map(([k, c]) => { const l = S.itens.filter(i => i.categoria === k); return l.length ? `<optgroup label="${c.nome}">${opcoes(l.map(i => [i.id, `${i.nome} (${num(i.quantidade)} ${i.unidade})`]))}</optgroup>` : ''; }).join('')}</select></label>`}
-    <div class="larga passo"><button type="button" data-p="-1" aria-label="Diminuir">${ic('minus')}</button><label><span id="rot">${t === 'ajuste' ? 'Total contado na prateleira' : 'Quantidade'}</span><input name="qtd" type="number" required min="${t === 'ajuste' ? 0 : 0.01}" step="0.01" inputmode="decimal" value="${qtd ?? (t === 'ajuste' ? fixo?.quantidade ?? '' : 1)}"></label><button type="button" data-p="1" aria-label="Aumentar">${ic('plus')}</button></div>
+    <div class="larga passo"><button type="button" data-p="-1" aria-label="Diminuir">${ic('minus')}</button><label><span id="rot">${t === 'ajuste' ? 'Total contado na prateleira' : 'Quantidade'}</span><input name="qtd" type="number" required min="${t === 'ajuste' ? 0 : 1}" step="1" inputmode="numeric" value="${qtd ?? (t === 'ajuste' ? fixo?.quantidade ?? '' : 1)}"></label><button type="button" data-p="1" aria-label="Aumentar">${ic('plus')}</button></div>
     <p class="larga previa" id="previa"></p>
     ${t === 'saida' ? `<label class="larga">Para quem ou qual sala<input name="destino" maxlength="80" list="destinos" placeholder="Opcional"><datalist id="destinos">${[...new Set([...S.salas.map(s => s.nome), ...S.movs.map(m => m.destino).filter(Boolean)])].map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>` : ''}
     <label class="larga">Observação<input name="motivo" maxlength="120" placeholder="${t === 'entrada' ? 'Ex.: nota fiscal, fornecedor' : 'Opcional'}"></label>
@@ -145,7 +145,7 @@ acoes.mov = ({ id, t = 'saida', qtd }) => {
     $('#previa', d).classList.toggle('vermelho', n < 0);
     $('#previa', d).textContent = n < 0 ? `Só há ${num(i.quantidade)} ${i.unidade} no estoque.` : `De ${num(i.quantidade)} para ${num(n)} ${i.unidade}`;
   };
-  $$('[data-p]', d).forEach(b => b.onclick = () => { q.value = Math.max(+q.min, Math.round((+q.value + +b.dataset.p) * 100) / 100); previa(); });
+  $$('[data-p]', d).forEach(b => b.onclick = () => { q.value = Math.max(+q.min, Math.round(+q.value + +b.dataset.p)); previa(); });
   q.oninput = previa; if (!fixo) f.elements.id.onchange = previa; previa();
   aoEnviar(f, async v => {
     const i = await db.movimentar(v.id, t, +v.qtd, v.destino || null, v.motivo);
