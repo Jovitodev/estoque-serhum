@@ -15,6 +15,8 @@ export const TIPOS = {
   caixa: { nome: "Caixa d'água", varios: "Caixa d'água", um: 'caixa', uns: 'caixas', icone: 'waves', cor: 'azul', prefixo: 'CX', meses: 6, servs: ['limpeza', 'inspecao', 'corretiva'], fem: true },
 };
 for (const k in TIPOS) TIPOS[k] = { tab: 'est_equipamentos', tabServ: 'est_servicos', fk: 'equipamento_id', ...TIPOS[k] };
+// Dedetização e caixa d'água: um registro só, para a empresa toda (sem cartão por área ou caixa)
+const toda = t => t === 'dedetizacao' || t === 'caixa';
 const eqp = id => S.equip.find(e => e.id === id);
 const doTipo = t => S.equip.filter(e => e.cat === t);
 export const pendentes = t => S.equip.filter(e => (!t || e.cat === t) && ['vencida', 'proxima'].includes(prazo(e).estado));
@@ -47,17 +49,17 @@ export function telaManutencao(v, t) {
   const T = TIPOS[t], L = doTipo(t), servs = S.servs.filter(s => s.cat === t), P = L.map(e => prazo(e));
   const n = k => P.filter(p => p.estado === k).length, prox = agenda().find(a => a.cat === t);
   v.innerHTML = `
-    <div class="titulo"><div><h1>${T.varios}</h1><p>${t === 'dedetizacao' && L.length ? 'Feita na empresa toda, no mesmo dia' : L.length ? plural(L.length, T.um, T.uns) + (t === 'ar' ? ` · ${num(L.filter(e => e.status !== 'desativado').reduce((s, e) => s + (e.btu || 0), 0))} BTU · mesmos dados do Inventário` : '') : t === 'dedetizacao' ? 'Feita na empresa toda, no mesmo dia' : `Nenhum${T.fem ? 'a' : ''} ${T.um} cadastrad${T.fem ? 'a' : 'o'} ainda`}</p></div>
-      <div class="acoes">${t === 'dedetizacao' ? `<button class="btn forte" data-a="servico" data-t="${t}">${ic('calendar-check')}Registrar serviço</button>` : `${L.length ? `<button class="btn" data-a="servico" data-t="${t}">${ic('calendar-check')}Registrar serviço</button>` : ''}<button class="btn forte" data-a="equip" data-t="${t}">${ic('plus')}Nov${T.fem ? 'a' : 'o'} ${T.um}</button>`}</div></div>
+    <div class="titulo"><div><h1>${T.varios}</h1><p>${toda(t) && L.length ? 'Feita na empresa toda, no mesmo dia' : L.length ? plural(L.length, T.um, T.uns) + (t === 'ar' ? ` · ${num(L.filter(e => e.status !== 'desativado').reduce((s, e) => s + (e.btu || 0), 0))} BTU · mesmos dados do Inventário` : '') : toda(t) ? 'Feita na empresa toda, no mesmo dia' : `Nenhum${T.fem ? 'a' : ''} ${T.um} cadastrad${T.fem ? 'a' : 'o'} ainda`}</p></div>
+      <div class="acoes">${toda(t) ? `<button class="btn forte" data-a="servico" data-t="${t}">${ic('calendar-check')}Registrar serviço</button>` : `${L.length ? `<button class="btn" data-a="servico" data-t="${t}">${ic('calendar-check')}Registrar serviço</button>` : ''}<button class="btn forte" data-a="equip" data-t="${t}">${ic('plus')}Nov${T.fem ? 'a' : 'o'} ${T.um}</button>`}</div></div>
     ${abasTipos(t)}
-    ${prox ? `<div class="faixa ${PRAZO[prox.estado][1]}">${ic(PRAZO[prox.estado][2])}<div><b>${prox.dias < 0 ? 'Atrasado desde' : 'Próximo serviço:'} ${fmtData(prox.data)}</b><span>${textoDias(prox.dias)}${t === 'dedetizacao' ? '' : ' · ' + plural(prox.ids.length, T.um, T.uns)}${prox.rotulo ? ' · ' + esc(prox.rotulo) : ''}</span></div>${prox.servs ? `<button class="btn" data-a="concluir" data-ids="${prox.servs.join()}">${ic('check')}Marcar como feito</button>` : prox.ids[0] ? `<button class="btn" data-a="servico" data-t="${t}" data-ids="${prox.ids.filter(Boolean).join()}">Registrar</button>` : ''}</div>` : ''}
-    ${L.length || servs.length ? `<div class="filtros"><div class="fichas"><button data-aba="lista" class="${F.aba === 'lista' ? 'on' : ''}">${t === 'dedetizacao' ? 'Prazo' : T.uns[0].toUpperCase() + T.uns.slice(1) + ' ' + L.length}</button><button data-aba="hist" class="${F.aba === 'hist' ? 'on' : ''}">Histórico ${servs.length}</button></div>
+    ${prox ? `<div class="faixa ${PRAZO[prox.estado][1]}">${ic(PRAZO[prox.estado][2])}<div><b>${prox.dias < 0 ? 'Atrasado desde' : 'Próximo serviço:'} ${fmtData(prox.data)}</b><span>${textoDias(prox.dias)}${toda(t) ? '' : ' · ' + plural(prox.ids.length, T.um, T.uns)}${prox.rotulo ? ' · ' + esc(prox.rotulo) : ''}</span></div>${prox.servs ? `<button class="btn" data-a="concluir" data-ids="${prox.servs.join()}">${ic('check')}Marcar como feito</button>` : prox.ids[0] ? `<button class="btn" data-a="servico" data-t="${t}" data-ids="${prox.ids.filter(Boolean).join()}">Registrar</button>` : ''}</div>` : ''}
+    ${L.length || servs.length ? `<div class="filtros"><div class="fichas"><button data-aba="lista" class="${F.aba === 'lista' ? 'on' : ''}">${toda(t) ? 'Prazo' : T.uns[0].toUpperCase() + T.uns.slice(1) + ' ' + L.length}</button><button data-aba="hist" class="${F.aba === 'hist' ? 'on' : ''}">Histórico ${servs.length}</button></div>
       ${F.aba === 'lista' ? `<label class="busca">${ic('search')}<input type="search" id="q" placeholder="Buscar código, sala ou marca" value="${esc(F.q)}" aria-label="Buscar"></label><select id="pz" aria-label="Filtrar por prazo">${opcoes([['', 'Todos os prazos'], ...['vencida', 'proxima', 'emdia', 'sem'].map(k => [k, `${PRAZO[k][0]} (${n(k)})`])], F.prazo)}</select>` : ''}</div>` : ''}
     <div id="lista"></div>`;
   const lista = () => {
     const q = norm(F.q), r = L.filter(e => (!F.prazo || prazo(e).estado === F.prazo) && (!q || norm([e.codigo, local(e), ...detalhes(e)].join(' ')).includes(q)));
     $('#lista', v).innerHTML = F.aba === 'hist' ? historico(servs)
-      : !L.length && t === 'dedetizacao' ? vazio(T.icone, 'Registre a primeira dedetização', 'Vale para a empresa toda. O sistema calcula a próxima e avisa quando vencer.', `<button class="btn forte" data-a="servico" data-t="${t}">${ic('calendar-check')}Registrar serviço</button>`)
+      : !L.length && toda(t) ? vazio(T.icone, 'Registre a primeira ' + (t === 'caixa' ? 'limpeza' : 'dedetização'), 'Vale para a empresa toda. O sistema calcula a próxima e avisa quando vencer.', `<button class="btn forte" data-a="servico" data-t="${t}">${ic('calendar-check')}Registrar serviço</button>`)
       : !L.length ? vazio(T.icone, `Cadastre ${T.fem ? 'as' : 'os'} ${T.uns}`, 'Informe a data do último serviço e o sistema calcula o próximo.', `<button class="btn forte" data-a="equip" data-t="${t}">${ic('plus')}Cadastrar</button>`)
       : !r.length ? vazio('search-x', 'Nada com esse filtro') : `<div class="grade">${r.map(cartao).join('')}</div>`;
     icones();
@@ -142,9 +144,9 @@ acoes.apagarEquip = async ({ id }) => {
 /* ================= Serviço ================= */
 acoes.servico = ({ t, ids = '' }) => {
   const T = TIPOS[t], sel = new Set(ids.split(',')), L = doTipo(t).filter(e => e.status !== 'desativado' || sel.has(e.id));
-  const geral = t === 'dedetizacao', comArq = S.v2 && (geral || t === 'caixa'); // dedetização: empresa toda, sem escolher área
+  const geral = toda(t), comArq = S.v2 && (geral || t === 'caixa'); // dedetização: empresa toda, sem escolher área
   if (!L.length && !geral) return aviso('info', `Cadastre ${T.uns} primeiro`);
-  const d = abrir(`<form>${cabeca('calendar-check', 'Registrar serviço', geral ? 'Dedetização · toda a empresa' : T.varios, T.cor)}<div class="j-corpo campos">
+  const d = abrir(`<form>${cabeca('calendar-check', 'Registrar serviço', geral ? T.nome + ' · toda a empresa' : T.varios, T.cor)}<div class="j-corpo campos">
     <label>Serviço<select name="tipo">${opcoes(T.servs.map(k => [k, SERV[k]]))}</select></label>
     <label>Data<input name="data" type="date" required value="${iso(hoje())}"></label>
     <label>Já foi feito?<select name="situacao">${opcoes([['realizado', 'Sim, realizado'], ['previsto', 'Não, só agendar']])}</select></label>
@@ -168,7 +170,7 @@ acoes.servico = ({ t, ids = '' }) => {
     if (v.situacao === 'realizado' && v.data > iso(hoje())) return aviso('info', 'Essa data ainda não chegou', 'Para o futuro, escolha "Não, só agendar".');
     if ('custo' in v) v.custo = v.custo == null ? null : +v.custo;
     // primeira dedetização: cria sozinho o cadastro "Empresa", que guarda o prazo e os certificados
-    if (!l.length) l = (await db.criar(T.tab, [{ tipo: t, codigo: 'Empresa', status: 'funcionando', periodicidade_meses: T.meses, ...(S.v2 ? { local: LOCAIS[0] } : {}) }])).map(e => e.id);
+    if (!l.length) l = (await db.criar(T.tab, [{ tipo: t, codigo: t === 'caixa' ? "Caixas d'água" : 'Empresa', status: 'funcionando', periodicidade_meses: T.meses, ...(S.v2 ? { local: LOCAIS[0] } : {}) }])).map(e => e.id);
     await db.criar(T.tabServ, l.map(x => ({ ...v, [T.fk]: x })));
     let falhou = 0;
     for (const a of arqs) for (const x of l) { try { await db.anexar('equipamento', x, a); } catch { falhou++; } }
