@@ -48,10 +48,10 @@ acoes.forn = ({ id } = {}) => {
   const f = id ? forn(id) : {};
   const d = abrir(`<form>${cabeca('building-2', id ? `Editar ${f.nome}` : 'Novo fornecedor', '', 'cinza')}<div class="j-corpo campos">
     <label class="larga">Nome da empresa<input name="nome" required maxlength="80" value="${esc(f.nome)}"></label>
-    <label class="larga">Serviço que presta<input name="servico" maxlength="80" list="servicos" value="${esc(f.servico)}" placeholder="Ex.: Dedetização"><datalist id="servicos">${['Dedetização', "Limpeza da caixa d'água", 'Ar-condicionado', 'Extintores', 'Filtros de água', 'Limpeza', 'Internet', 'Material de escritório'].map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
-    <label>Pessoa de contato<input name="contato" maxlength="80" value="${esc(f.contato)}"></label>
+    <label class="larga">Serviço que presta<input name="servico" maxlength="120" value="${esc(f.servico)}" placeholder="Descreva o serviço, ex.: Dedetização de baratas e formigas"></label>
+    <label>Pessoa responsável<input name="contato" maxlength="80" value="${esc(f.contato)}"></label>
     <label>Telefone<input name="telefone" type="tel" maxlength="30" value="${esc(f.telefone)}"></label>
-    <label class="larga">E-mail<input name="email" type="email" maxlength="120" value="${esc(f.email)}" placeholder="Usado para enviar a avaliação"></label>
+    <label class="larga">E-mail da pessoa responsável<input name="email" type="email" maxlength="120" value="${esc(f.email)}" placeholder="Usado para enviar a avaliação"></label>
     <label class="larga">Observações<textarea name="observacoes" rows="2" maxlength="1000">${esc(f.observacoes)}</textarea></label>
     ${id ? '' : '<p class="larga fraco">Depois de salvar, abra o fornecedor para anexar o contrato.</p>'}
   </div><footer class="j-pe"><button type="button" class="btn" data-a="fechar">Cancelar</button><button type="submit" class="btn forte">${ic('check')}Salvar</button></footer></form>`);
